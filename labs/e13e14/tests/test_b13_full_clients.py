@@ -176,5 +176,58 @@ class FullLoopback(unittest.TestCase):
         self.assertEqual(self.posts,['draft','baseline-full','target-full','incremental','repair'])
 
     def test_peer_audit_rejects_unfinished_campaign(self):
-        c,g,t=self.fixture();c.start()
-        with self.assertRaises((OSError,ValueError)):f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
+        c,g,t=self.fixture()
+        record(self.root/'start.json',c.start())
+        raw=session(M,c.s['ports'])
+        for n,value in zip(f.FIELDS,(raw,M,P,C,B)):
+            path=self.root/'inputs'/n
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(value)
+        record(self.root/'inputs/pin.json',{'session_sha256':digest(raw)})
+        with self.assertRaises(FileNotFoundError):
+            f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
+
+
+class RebuildOriginals(unittest.TestCase):
+    def fixture(self):
+        prefix='repair/runtime/output/evidence/'
+        raw={}
+        def put(n,b):
+            raw[prefix+n]=b
+        verdict={'accepted':True,'profile_sha256':f.CANON_SHA,'success_scope':f.PRODUCTS,
+                 'checks':{k:True for k in f.CHECKS}}
+        put('validation.json',canonical(verdict))
+        log=b'cc compile and link\nar create library\n'
+        for name,argv,stdout in (
+            ('control-build',['make','all'],log),('control-clean',['make','clean'],b''),
+            ('clean',['make','clean'],b''),('build',['make','all'],log),
+            ('empty-stdin',['./toml_json'],b'{}\n'),('header-rebuild',['make','all'],log)):
+            put(name+'.command.json',canonical({'argv':argv,'stdin_hex':''}))
+            put(name+'.exit.txt',b'0\n')
+            put(name+'.stdout',stdout)
+            put(name+'.stderr',b'')
+        probe={'path':'toml.h','argv':['make','all'],'commands':log.decode().splitlines(),
+               'before_mtime_ns':{n:1 for n in f.PRODUCTS},'after_mtime_ns':{n:2 for n in f.PRODUCTS}}
+        put('header-probe.json',canonical(probe))
+        return prefix,raw,verdict,probe
+
+    def test_originals_match_and_timestamps_advance(self):
+        _,raw,v,probe=self.fixture()
+        self.assertEqual(f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v),probe)
+
+    def test_reject_one_unchanged_product(self):
+        prefix,raw,v,probe=self.fixture()
+        probe['after_mtime_ns']['libtoml.a']=1
+        raw[prefix+'header-probe.json']=canonical(probe)
+        with self.assertRaises(ValueError):
+            f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+
+    def test_reject_wrong_stdout_or_command(self):
+        for name,value in (
+            ('empty-stdin.stdout',b'{}'),('empty-stdin.stderr',b'error'),
+            ('header-rebuild.stdout',b'no rebuild\n'),
+            ('header-rebuild.command.json',canonical({'argv':['make','clean','all'],'stdin_hex':''}))):
+            prefix,raw,v,_=self.fixture()
+            raw[prefix+name]=value
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)

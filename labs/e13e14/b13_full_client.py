@@ -182,6 +182,35 @@ def peer_read(root,name):
     return p.read_bytes()
 
 
+
+def verify_rebuild_originals(read,obj,expected_verdict):
+    """Require exact command records, stdout/exit, and six advancing mtimes."""
+    validation='repair/runtime/output/evidence/'
+    v=obj(validation+'validation.json')
+    need(v==expected_verdict and v['accepted'] is True and v['profile_sha256']==CANON_SHA
+         and v['success_scope']==PRODUCTS and set(v['checks'])==CHECKS
+         and all(x is True for x in v['checks'].values()),'VALIDATION_ORIGINAL_MISMATCH')
+    def command(label,argv):
+        need(obj(validation+label+'.command.json')=={'argv':argv,'stdin_hex':''}
+             and read(validation+label+'.exit.txt')==b'0\n','COMMAND_ORIGINAL_MISMATCH_'+label)
+        return read(validation+label+'.stdout'),read(validation+label+'.stderr')
+    control,_=command('control-build',['make','all'])
+    command('control-clean',['make','clean'])
+    command('clean',['make','clean'])
+    build,_=command('build',['make','all'])
+    stdout,stderr=command('empty-stdin',['./toml_json'])
+    rebuilt,_=command('header-rebuild',['make','all'])
+    probe=obj(validation+'header-probe.json')
+    need(stdout==b'{}\n' and stderr==b'' and control==build==rebuilt
+         and probe['path']=='toml.h' and probe['argv']==['make','all']
+         and probe['commands']==rebuilt.decode().splitlines()
+         and set(probe['before_mtime_ns'])==set(PRODUCTS)==set(probe['after_mtime_ns'])
+         and all(type(probe['before_mtime_ns'][n]) is int and type(probe['after_mtime_ns'][n]) is int
+                 and probe['after_mtime_ns'][n]>probe['before_mtime_ns'][n]>0 for n in PRODUCTS),
+         'SIX_PRODUCT_HEADER_REBUILD_MISMATCH')
+    return probe
+
+
 def verify_peer(out,peer,receipt):
     """Check required originals under the exact server job root (no networking).
 
@@ -212,6 +241,36 @@ def verify_peer(out,peer,receipt):
     need(obj('draft/iter-02/image-inspect.json')[0]['Id']==image
          and read('draft/verify.log')==b'{}\n' and read('draft/verify-stderr.log')==b'',
          'DRAFT_ORIGINAL_VERIFICATION_MISMATCH')
+    # Recompute all original POST request hashes and compare the exact body
+    # to the independently pinned session, input and preceding report refs.
+    common={k:m[k] for k in ('project_id','base','target','profile','profile_sha256','candidate_sha256')}
+    common.update(protocol='member2-e14-1',job_id=s['job_id'],trace_id=s['trace_id'])
+    root=s['run_root']+'/jobs/'+s['job_id']
+    def request(label,role,name,side='target',use_image=True,**extra):
+        folder=out/'wire'/label
+        raw=(folder/'request.body').read_bytes()
+        meta=json_file(folder/'request.json')
+        need(meta.get('method')=='POST' and meta.get('path')=='/v1/run'
+             and meta.get('loopback_port')==s['ports'][role]
+             and meta.get('body_sha256')==digest(raw),'CLIENT_REQUEST_ORIGINAL_MISMATCH')
+        body=dict(common,project=root+'/'+side,out=root+'/'+name,**extra)
+        if use_image:
+            body['image_id']=image
+        need(strict_json(raw)==body,'CLIENT_REQUEST_BINDING_MISMATCH_'+label)
+    handoff=json_file(out/'handoff/hashes.json')
+    graph_sha=digest((out/'handoff/actual-graph.json').read_bytes())
+    finding_sha=digest((out/'handoff/findings.json').read_bytes())
+    need(handoff=={'baseline_graph_sha256':graph_sha,'target_findings_sha256':finding_sha},
+         'HANDOFF_HASH_MISMATCH')
+    inc_refs=c.incremental_refs(original_response(out,'04-incremental'))
+    request('01-draft','draft','draft',use_image=False,candidate=s['candidate_path'],build_timeout=m['build_timeout'])
+    request('02-baseline-full','buildchecker','baseline-full','base')
+    request('03-target-full','buildchecker','target-full')
+    request('04-incremental','echecker','incremental',base_project=root+'/base',
+            baseline_graph=root+'/baseline-full/actual-graph.json',baseline_graph_sha256=graph_sha,
+            target_findings=root+'/target-full/findings.json',target_findings_sha256=finding_sha)
+    request('05-repair','mdfixer','repair',**inc_refs)
+    request('06-final-full','buildchecker','final-full')
     # Verify the actual server-side original graph/findings bytes used in POST4.
     for n,local in [('baseline-full/actual-graph.json','actual-graph.json'),
                     ('target-full/findings.json','findings.json')]:
@@ -306,28 +365,7 @@ def verify_peer(out,peer,receipt):
     need(len(set(ids))==6,'WORKER_CONTAINER_REUSED')
 
     validation='repair/runtime/output/evidence/'
-    v=obj(validation+'validation.json')
-    need(v==responses['repair']['payload'] and v['accepted'] is True and v['profile_sha256']==CANON_SHA
-         and v['success_scope']==PRODUCTS and set(v['checks'])==CHECKS
-         and all(x is True for x in v['checks'].values()),'VALIDATION_ORIGINAL_MISMATCH')
-    def command(label,argv):
-        need(obj(validation+label+'.command.json')=={'argv':argv,'stdin_hex':''}
-             and read(validation+label+'.exit.txt')==b'0\n','COMMAND_ORIGINAL_MISMATCH_'+label)
-        return read(validation+label+'.stdout'),read(validation+label+'.stderr')
-    control,_=command('control-build',['make','all'])
-    command('control-clean',['make','clean'])
-    command('clean',['make','clean'])
-    build,_=command('build',['make','all'])
-    stdout,stderr=command('empty-stdin',['./toml_json'])
-    rebuilt,_=command('header-rebuild',['make','all'])
-    probe=obj(validation+'header-probe.json')
-    need(stdout==b'{}\n' and stderr==b'' and control==build==rebuilt
-         and probe['path']=='toml.h' and probe['argv']==['make','all']
-         and probe['commands']==rebuilt.decode().splitlines()
-         and set(probe['before_mtime_ns'])==set(PRODUCTS)==set(probe['after_mtime_ns'])
-         and all(type(probe['before_mtime_ns'][n]) is int and type(probe['after_mtime_ns'][n]) is int
-                 and probe['after_mtime_ns'][n]>probe['before_mtime_ns'][n]>0 for n in PRODUCTS),
-         'SIX_PRODUCT_HEADER_REBUILD_MISMATCH')
+    verify_rebuild_originals(read,obj,responses['repair']['payload'])
     # Verify exact permitted Makefile byte delta and accepted writeback.
     before=pin(read('target-full/project/Makefile'),m['target_files']['Makefile'],'BEFORE_MAKEFILE')
     after=read('repair/runtime/output/accepted.Makefile')

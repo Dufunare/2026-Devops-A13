@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: b13-consumer-windows-input
+          name: b13-tomlc99-full-windows-input
           path: input
       - name: Verify archive and execute B13 client tests on Windows
         shell: pwsh
