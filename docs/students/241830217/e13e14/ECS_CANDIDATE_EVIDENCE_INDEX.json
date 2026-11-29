@@ -1,0 +1,283 @@
+{
+  "schema_version": "a13-candidate-ecs-fixed-inputs-index-1",
+  "student": "241830217",
+  "date": "2026-11-29",
+  "source_commit": "53140c96174a99aa9f7d66538bb8b975121bafdb",
+  "personal_cross_machine_source": "a5e32ddb1acb5d3ee51a19c744ec1a6fe71ab31e",
+  "status": "PASS_FIXED_INPUTS_WITH_OFFLINE_H3_SUPPLEMENT",
+  "tomlc99_full": "DEFERRED_PENDING_FORMAL_PROFILE",
+  "group_release_acceptance": false,
+  "group_peer_review_of_this_receipt": "PENDING",
+  "archive": {
+    "name": "e13e14-candidate-241830217-53140c9-20261129T074105Z-276824.tar.gz",
+    "bytes": 1421341,
+    "sha256": "a57b801ee55ef4a53a000816628705408a34c20726ce991394e0a2a6e98db036",
+    "file_members": 3365,
+    "manifest_entries_verified": 3364,
+    "manifest_sha256": "b6dfc2bec57c61a49355b50ca68556a74f891d35c236354631603997ea1a3a84"
+  },
+  "supplement": {
+    "name": "e13e14-candidate-241830217-53140c9-20261129T074105Z-276824-h3-offline-supplement-20261129T075215262835Z.json",
+    "bytes": 2088,
+    "sha256": "40169d49a49fc4bf1f1e26d357185342c09c41fb05540423fbc54b1d8b4e4975",
+    "verified_at_utc": "2026-11-29T07:52:15.262799+00:00"
+  },
+  "audit": {
+    "name": "a13-candidate-53140c9-ecs-independent-audit-20261129.json",
+    "bytes": 24291,
+    "sha256": "a22f35477fa6ef9c549fefdde7ffd899d4da601a09cccb63c1853dbd3fc8a4f2",
+    "scope": "offline byte-level audit of supplied originals, not live execution or teammate approval"
+  },
+  "runner_sha256": "4f16405829940c8743ed1346000bbbc98ff4ad32ae2c68763cc873dbfebe0ed0",
+  "base_image_id": "sha256:d55b3cd74cff62cb18e72bdfa7fb23b5f1b9fcd04b7b2ba49b3df372a5c05017",
+  "compose_project": "e14-candidate-53140c9-20261129t074105z-276824",
+  "ports": [
+    18481,
+    18482,
+    18483,
+    18484,
+    18495
+  ],
+  "ci": {
+    "source_commit": "53140c96174a99aa9f7d66538bb8b975121bafdb",
+    "success": 5,
+    "total": 5,
+    "runs": [
+      46120697444,
+      46120697454,
+      46120697515,
+      46120697424,
+      46120697439
+    ]
+  },
+  "tests": {
+    "cold_start": 9,
+    "offline": 116,
+    "contracts": 10
+  },
+  "audit_counts": {
+    "job_results": 14,
+    "job_artifact_references": 2194,
+    "stage_references": 88,
+    "distinct_worker_exec_inspect_pairs": 69,
+    "c8_http_records": 245,
+    "c8_downloads": 226,
+    "c8_private_store_jobs": 1,
+    "e14_success_http_bindings": 18,
+    "limited_pattern_hits": 0
+  },
+  "gates": {
+    "H3": {
+      "status": "PASS_OFFLINE_SUPPLEMENT",
+      "original_runtime": "SUCCEEDED",
+      "original_verifier": "FAIL_TYPEERROR",
+      "base": "dc8099306d7023b7337328d718149973e7b17978",
+      "target": "5640bb69a01e64559207e9f74d15a9ae71a4d0f3",
+      "original_request_sha256": "7ae23ad1461630e55c67e58ebc780612dea82d53e38ab4ea4982699ce7cbd7fd",
+      "candidate_sha256": "08305c26b934d66ed96bd0ea149a597fcbe0be23d363511ab75037c51476eee9",
+      "remaining_missing": 0,
+      "findings": [],
+      "validation_accepted": true,
+      "downstream_executed_in": "orchestrator"
+    },
+    "C4": {
+      "status": "PASS",
+      "build_timeout_s": 0.01,
+      "scope": "bounded task-path process and evidence stability check; separate actual worker timeout below"
+    },
+    "C6": {
+      "status": "PASS",
+      "scope": "temporary fake-only log detection/redaction/clean rescan; source/history/base and 11 DRAFT images and logs scanned",
+      "runtime_text_files": 3220,
+      "hits": 0,
+      "errors": 0
+    },
+    "C7": {
+      "status": "PASS",
+      "scope": "sequential invalid-base failure and fresh success; real overlap separately verified"
+    },
+    "C8": {
+      "status": "PASS",
+      "scope": "local loopback guarded API and private Store",
+      "approved_request_sha256": "9f8d0175b4b7de3e5e8331e606369e9dd5fc42e040970c3f411cb40a8e038719",
+      "server_recorded_request_sha256": "73bd8860f1a7872938f73f8c8ac79483412ca8ea4a444a0e0deee312eefa6a46",
+      "post_statuses": [
+        202,
+        202,
+        409,
+        403,
+        202
+      ],
+      "downloads": 226
+    },
+    "E14_standard": {
+      "status": "PASS"
+    },
+    "E14_real_overlap": {
+      "status": "PASS",
+      "first_job": "job-24b8414d8d4f4641ac034d64f6fe44af",
+      "first_trace": "trace-4bc9b8e8af54422386c6cd5d621c363f",
+      "blocked_job": "job-9a53aded5096478899aa10b56f5fc9cf",
+      "blocked_trace": "trace-367be386e1fb4f9bbf621ab7afbc36e7",
+      "http_status": 409,
+      "error_code": "EXEC_JOB_BUSY",
+      "blocked_build_output_absent": true,
+      "original_job_completed": true,
+      "remaining_missing_full": 0
+    },
+    "E14_downstream_timeout": {
+      "status": "PASS",
+      "timeout_s": 20,
+      "child_container_id": "9d445e8bc904e749d071e5920677d5f7ba22296c8623e69e80fec06cebfacfc4",
+      "failure": "TIMEOUT",
+      "old_replay": "EXEC_NO_ACTIVE_JOB",
+      "after_recovery_replay": "EXEC_JOB_IDENTITY_MISMATCH"
+    },
+    "E14_service_failure": {
+      "status": "PASS",
+      "stopped_role": "echecker",
+      "failure": "SERVICE_UNAVAILABLE",
+      "same_container_restarted": true,
+      "other_three_continuous": true
+    },
+    "cleanup": {
+      "status": "PASS"
+    }
+  },
+  "job_results": [
+    {
+      "root": "e13/c4-recovery",
+      "job_id": "job-62fd911a9baf424f820d93e49b3dbcbb",
+      "trace_id": "trace-d5f31f5bfb384ad09e3d557abd802b04",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 226,
+      "worker_count": 11,
+      "draft_image_id": "sha256:4c4db98facdbce9cefe71e898489d3e44b04158643702f16774fa13cd77776e1"
+    },
+    {
+      "root": "e13/c4-timeout",
+      "job_id": "job-05e72c7c451545f898e385160b904cb6",
+      "trace_id": "trace-af377d7873dc4d55921f41efff88cb1f",
+      "status": "FAILED",
+      "artifacts_verified": 35,
+      "worker_count": 0,
+      "draft_image_id": null
+    },
+    {
+      "root": "e13/c7-failed",
+      "job_id": "job-f215ab6ac18d4ee7b4d0fdf5cf8b88a1",
+      "trace_id": "trace-8bd4e0ea8d2d447eab3f0c8c94025b0c",
+      "status": "FAILED",
+      "artifacts_verified": 2,
+      "worker_count": 0,
+      "draft_image_id": null
+    },
+    {
+      "root": "e13/c7-success",
+      "job_id": "job-9a41a9feed904d1bb29149294fcf7982",
+      "trace_id": "trace-b45c9a93cc04416b8ecaa35cf59ecd28",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 226,
+      "worker_count": 11,
+      "draft_image_id": "sha256:ba43dac39c8443a9b692a3284ec7f616ffb5023a8ea27c624c5c03bf936872f7"
+    },
+    {
+      "root": "e13/c8-api-private-work/api-jobs/job-477041f7ef134e5283c7fb19b0856fc5/evidence",
+      "job_id": "job-477041f7ef134e5283c7fb19b0856fc5",
+      "trace_id": "trace-2d0ba46900974f7baf335c2fe1e44099",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 226,
+      "worker_count": 11,
+      "draft_image_id": "sha256:f0a23750ba0ae8f7188b9358d6e55767918e60c78ddc04321c7a1ed5b7c9d627"
+    },
+    {
+      "root": "e14-fault/fault",
+      "job_id": "job-c8371469d02d473896d2baf72b3bf79c",
+      "trace_id": "trace-a9641397bc8c432fbc7be9a809b848fb",
+      "status": "FAILED",
+      "artifacts_verified": 72,
+      "worker_count": 1,
+      "draft_image_id": "sha256:5304688e7ed7c4e691eaee7c89e1f661c08c959c65cf3d34b9851db646bd912e"
+    },
+    {
+      "root": "e14-fault/recovery",
+      "job_id": "job-6430b5802b1d4a24b3816bcc23ccc304",
+      "trace_id": "trace-954c52e8d8174fbbbcde67b4bda7862f",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 247,
+      "worker_count": 11,
+      "draft_image_id": "sha256:116e7339866eaf8e8347e6c57d82aab028b73db2c764eb6555e8adb394739667"
+    },
+    {
+      "root": "e14-service-fault/fault",
+      "job_id": "job-3b41b8be929049f4bad125cae6bac85b",
+      "trace_id": "trace-ed995ec8a9744709a5591556a1d7ae2c",
+      "status": "FAILED",
+      "artifacts_verified": 129,
+      "worker_count": 2,
+      "draft_image_id": "sha256:eae3bc85fd860a5e955756f96e37b4bf24b134d81e5b703aff2aa0974b0c252a"
+    },
+    {
+      "root": "e14-service-fault/recovery",
+      "job_id": "job-10a6ad0adb814c0687482206423c6a85",
+      "trace_id": "trace-c0b91e2ec5b24ddd856028cb46eaf739",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 247,
+      "worker_count": 11,
+      "draft_image_id": "sha256:fb8579969d309342809b790d59e37e69c3a2693499356e51e21bd2e793bc0da3"
+    },
+    {
+      "root": "e14-standard/fault",
+      "job_id": "job-094114bd110f492591ca6c01c614ac0a",
+      "trace_id": "trace-d05a9fda03e04c7fb8f8a4613b7e58b5",
+      "status": "FAILED",
+      "artifacts_verified": 36,
+      "worker_count": 0,
+      "draft_image_id": null
+    },
+    {
+      "root": "e14-standard/recovery",
+      "job_id": "job-af206a0be808435cb556a7afc7f75e87",
+      "trace_id": "trace-90054c7201d148bf8aa61338dca330cb",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 162,
+      "worker_count": 0,
+      "draft_image_id": "sha256:f87eafbbc80d58af7452edf56099463527a3a6089d748304cdef27ec5f063dd1"
+    },
+    {
+      "root": "e14-standard/success",
+      "job_id": "job-9405995a7218403597d309a886cacd84",
+      "trace_id": "trace-c4f5f9330f9e4e91ae420ea7251e74e1",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 162,
+      "worker_count": 0,
+      "draft_image_id": "sha256:10100e2b7fe0abf29a01108f2f8b85bc937beea1befd726efd684be4c45a3c70"
+    },
+    {
+      "root": "e14-success/job",
+      "job_id": "job-24b8414d8d4f4641ac034d64f6fe44af",
+      "trace_id": "trace-4bc9b8e8af54422386c6cd5d621c363f",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 247,
+      "worker_count": 11,
+      "draft_image_id": "sha256:a24d5c6a89795b682a454cc259ab77d05ce721f1b4ac6c071c68e557c83c4599"
+    },
+    {
+      "root": "h3",
+      "job_id": "job-9939284df52c412d8db7ba1168995155",
+      "trace_id": "trace-f78be286429449c6b5733851c7318e46",
+      "status": "SUCCEEDED",
+      "artifacts_verified": 177,
+      "worker_count": 0,
+      "draft_image_id": "sha256:534d5f65dcd2c1d39edd7fd39a9117f6170e5b8b441a0c582c67600d301b30d9"
+    }
+  ],
+  "limitations": [
+    "Original archive status remains FIXED_GATES_COMPLETED_H3_NOT_PASSED; offline supplement and audit close verifier error, no rerun or rewrite.",
+    "Archive excludes .git internals; historical full-tree stability checks rely on on-host gate outputs for omitted bytes.",
+    "Raw replay response bodies and identities checked; HTTP 422 is recorded in gate summaries (not separate raw HTTP status records).",
+    "C6 temporary log probe is not a new fake credential in a peer project or proof of scanning all filesystem data.",
+    "No independent live Docker/Store observation; archive audit does not replace teammate review.",
+    "No official six-output tomlc99 profile or group release claim. Raw archives and detailed audit are privately retained."
+  ]
+}
