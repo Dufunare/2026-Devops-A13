@@ -85,6 +85,9 @@ class FullLoopback(unittest.TestCase):
     def fixture(self,wrong=None):
         m=strict_json(M)
         rows=[{'type':k,'target':n,'dependency':d} for k,n,d in sorted(f.MISSING)]
+        # Independent expectation: four inherited MD edges in the frozen C0.
+        base_rows=[{'type':'MISSING','target':n,'dependency':'toml.h'}
+                   for n in ('toml.o','toml_cat','toml_json','toml_sample')]
         red={'type':'REDUNDANT','target':'toml_json','dependency':'='}
         def full_value(items):
             return {'status':'SUCCEEDED','findings':items,'whole_project_findings':items,
@@ -92,7 +95,15 @@ class FullLoopback(unittest.TestCase):
                     'findings_by_scope':{'in_scope':items,'out_of_scope':[],
                                          'in_scope_missing':sum(x['type']=='MISSING' for x in items),
                                          'out_of_scope_missing':0}}
-        target=full_value(rows)
+        base=full_value({
+            'base-zero':[],
+            'base-fewer':base_rows[:-1],
+            'base-extra':rows,
+            'base-wrong-edge':base_rows[:-1]+[
+                {'type':'MISSING','target':'toml.o','dependency':'toml_extra.h'}],
+        }.get(wrong,base_rows))
+        target=full_value(base_rows if wrong=='target-missing' else rows)
+        final=full_value([red,rows[0]] if wrong=='final-missing' else [red])
         target_raw=canonical(target)+b'\n'
         graph=canonical([{'target':n,'dependency':'toml.c'} for n in f.PRODUCTS])+b'\n'
         common={k:m[k] for k in ('project_id','base','target','profile','profile_sha256','candidate_sha256')}
@@ -139,7 +150,8 @@ class FullLoopback(unittest.TestCase):
                                   'profile_sha256':f.CANON_SHA,
                                   'success_scope':['toml.o'] if wrong=='verdict' else f.PRODUCTS}
                 else:
-                    r['result']=r['payload']=target if name=='target-full' else full_value([red] if name=='final-full' else [])
+                    r['result']=r['payload']={
+                        'baseline-full':base,'target-full':target,'final-full':final}[name]
                 return 200,r,{}
             return call
         ports={r:self.listener(backend(r)) for r in f.ROLES}
@@ -169,6 +181,221 @@ class FullLoopback(unittest.TestCase):
         c,_,_=self.fixture('baked')
         with self.assertRaises(ValueError):c.start()
         self.assertEqual(self.posts,['draft','baseline-full'])
+
+    def assert_bad_base_rejected(self,wrong):
+        c,_,_=self.fixture(wrong)
+        with self.assertRaisesRegex(ValueError,'^FULL_MISSING_SET_MISMATCH
+        c,g,t=self.fixture('verdict');c.start()
+        with self.assertRaises(ValueError):c.finish(g,digest(g),t,digest(t))
+        self.assertEqual(self.posts,['draft','baseline-full','target-full','incremental','repair'])
+
+    def test_peer_audit_rejects_unfinished_campaign(self):
+        c,g,t=self.fixture()
+        record(self.root/'start.json',c.start())
+        raw=session(M,c.s['ports'])
+        for n,value in zip(f.FIELDS,(raw,M,P,C,B)):
+            path=self.root/'inputs'/n
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(value)
+        record(self.root/'inputs/pin.json',{'session_sha256':digest(raw)})
+        with self.assertRaises(FileNotFoundError):
+            f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
+
+
+class RebuildOriginals(unittest.TestCase):
+    def fixture(self):
+        prefix='repair/runtime/output/evidence/'
+        raw={}
+        def put(n,b):
+            raw[prefix+n]=b
+        verdict={'accepted':True,'profile_sha256':f.CANON_SHA,'success_scope':f.PRODUCTS,
+                 'checks':{k:True for k in f.CHECKS}}
+        put('validation.json',canonical(verdict))
+        log=b'cc compile and link\nar create library\n'
+        for name,argv,stdout in (
+            ('control-build',['make','all'],log),('control-clean',['make','clean'],b''),
+            ('clean',['make','clean'],b''),('build',['make','all'],log),
+            ('empty-stdin',['./toml_json'],b'{}\n'),('header-rebuild',['make','all'],log)):
+            put(name+'.command.json',canonical({'argv':argv,'stdin_hex':''}))
+            put(name+'.exit.txt',b'0\n')
+            put(name+'.stdout',stdout)
+            put(name+'.stderr',b'')
+        probe={'path':'toml.h','argv':['make','all'],'commands':log.decode().splitlines(),
+               'before_mtime_ns':{n:1 for n in f.PRODUCTS},'after_mtime_ns':{n:2 for n in f.PRODUCTS}}
+        put('header-probe.json',canonical(probe))
+        return prefix,raw,verdict,probe
+
+    def test_originals_match_and_timestamps_advance(self):
+        _,raw,v,probe=self.fixture()
+        self.assertEqual(f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v),probe)
+
+    def test_reject_one_unchanged_product(self):
+        prefix,raw,v,probe=self.fixture()
+        probe['after_mtime_ns']['libtoml.a']=1
+        raw[prefix+'header-probe.json']=canonical(probe)
+        with self.assertRaises(ValueError):
+            f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+
+    def test_reject_wrong_stdout_or_command(self):
+        for name,value in (
+            ('empty-stdin.stdout',b'{}'),('empty-stdin.stderr',b'error'),
+            ('header-rebuild.stdout',b'no rebuild\n'),
+            ('header-rebuild.command.json',canonical({'argv':['make','clean','all'],'stdin_hex':''}))):
+            prefix,raw,v,_=self.fixture()
+            raw[prefix+name]=value
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+):
+            c.start()
+        self.assertEqual(self.posts,['draft','baseline-full'])
+
+    def test_zero_baseline_rejected(self):
+        self.assert_bad_base_rejected('base-zero')
+
+    def test_baseline_missing_edge_rejected(self):
+        self.assert_bad_base_rejected('base-fewer')
+
+    def test_baseline_extra_edge_rejected(self):
+        self.assert_bad_base_rejected('base-extra')
+
+    def test_baseline_wrong_edge_same_count_rejected(self):
+        self.assert_bad_base_rejected('base-wrong-edge')
+
+    def test_target_missing_edge_rejected(self):
+        c,_,_=self.fixture('target-missing')
+        with self.assertRaisesRegex(ValueError,'^FULL_MISSING_SET_MISMATCH
+        c,g,t=self.fixture('verdict');c.start()
+        with self.assertRaises(ValueError):c.finish(g,digest(g),t,digest(t))
+        self.assertEqual(self.posts,['draft','baseline-full','target-full','incremental','repair'])
+
+    def test_peer_audit_rejects_unfinished_campaign(self):
+        c,g,t=self.fixture()
+        record(self.root/'start.json',c.start())
+        raw=session(M,c.s['ports'])
+        for n,value in zip(f.FIELDS,(raw,M,P,C,B)):
+            path=self.root/'inputs'/n
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(value)
+        record(self.root/'inputs/pin.json',{'session_sha256':digest(raw)})
+        with self.assertRaises(FileNotFoundError):
+            f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
+
+
+class RebuildOriginals(unittest.TestCase):
+    def fixture(self):
+        prefix='repair/runtime/output/evidence/'
+        raw={}
+        def put(n,b):
+            raw[prefix+n]=b
+        verdict={'accepted':True,'profile_sha256':f.CANON_SHA,'success_scope':f.PRODUCTS,
+                 'checks':{k:True for k in f.CHECKS}}
+        put('validation.json',canonical(verdict))
+        log=b'cc compile and link\nar create library\n'
+        for name,argv,stdout in (
+            ('control-build',['make','all'],log),('control-clean',['make','clean'],b''),
+            ('clean',['make','clean'],b''),('build',['make','all'],log),
+            ('empty-stdin',['./toml_json'],b'{}\n'),('header-rebuild',['make','all'],log)):
+            put(name+'.command.json',canonical({'argv':argv,'stdin_hex':''}))
+            put(name+'.exit.txt',b'0\n')
+            put(name+'.stdout',stdout)
+            put(name+'.stderr',b'')
+        probe={'path':'toml.h','argv':['make','all'],'commands':log.decode().splitlines(),
+               'before_mtime_ns':{n:1 for n in f.PRODUCTS},'after_mtime_ns':{n:2 for n in f.PRODUCTS}}
+        put('header-probe.json',canonical(probe))
+        return prefix,raw,verdict,probe
+
+    def test_originals_match_and_timestamps_advance(self):
+        _,raw,v,probe=self.fixture()
+        self.assertEqual(f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v),probe)
+
+    def test_reject_one_unchanged_product(self):
+        prefix,raw,v,probe=self.fixture()
+        probe['after_mtime_ns']['libtoml.a']=1
+        raw[prefix+'header-probe.json']=canonical(probe)
+        with self.assertRaises(ValueError):
+            f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+
+    def test_reject_wrong_stdout_or_command(self):
+        for name,value in (
+            ('empty-stdin.stdout',b'{}'),('empty-stdin.stderr',b'error'),
+            ('header-rebuild.stdout',b'no rebuild\n'),
+            ('header-rebuild.command.json',canonical({'argv':['make','clean','all'],'stdin_hex':''}))):
+            prefix,raw,v,_=self.fixture()
+            raw[prefix+name]=value
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+):
+            c.start()
+        self.assertEqual(self.posts,['draft','baseline-full','target-full'])
+
+    def test_final_missing_edge_rejected(self):
+        c,g,t=self.fixture('final-missing')
+        c.start()
+        with self.assertRaisesRegex(ValueError,'^FULL_MISSING_SET_MISMATCH
+        c,g,t=self.fixture('verdict');c.start()
+        with self.assertRaises(ValueError):c.finish(g,digest(g),t,digest(t))
+        self.assertEqual(self.posts,['draft','baseline-full','target-full','incremental','repair'])
+
+    def test_peer_audit_rejects_unfinished_campaign(self):
+        c,g,t=self.fixture()
+        record(self.root/'start.json',c.start())
+        raw=session(M,c.s['ports'])
+        for n,value in zip(f.FIELDS,(raw,M,P,C,B)):
+            path=self.root/'inputs'/n
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(value)
+        record(self.root/'inputs/pin.json',{'session_sha256':digest(raw)})
+        with self.assertRaises(FileNotFoundError):
+            f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
+
+
+class RebuildOriginals(unittest.TestCase):
+    def fixture(self):
+        prefix='repair/runtime/output/evidence/'
+        raw={}
+        def put(n,b):
+            raw[prefix+n]=b
+        verdict={'accepted':True,'profile_sha256':f.CANON_SHA,'success_scope':f.PRODUCTS,
+                 'checks':{k:True for k in f.CHECKS}}
+        put('validation.json',canonical(verdict))
+        log=b'cc compile and link\nar create library\n'
+        for name,argv,stdout in (
+            ('control-build',['make','all'],log),('control-clean',['make','clean'],b''),
+            ('clean',['make','clean'],b''),('build',['make','all'],log),
+            ('empty-stdin',['./toml_json'],b'{}\n'),('header-rebuild',['make','all'],log)):
+            put(name+'.command.json',canonical({'argv':argv,'stdin_hex':''}))
+            put(name+'.exit.txt',b'0\n')
+            put(name+'.stdout',stdout)
+            put(name+'.stderr',b'')
+        probe={'path':'toml.h','argv':['make','all'],'commands':log.decode().splitlines(),
+               'before_mtime_ns':{n:1 for n in f.PRODUCTS},'after_mtime_ns':{n:2 for n in f.PRODUCTS}}
+        put('header-probe.json',canonical(probe))
+        return prefix,raw,verdict,probe
+
+    def test_originals_match_and_timestamps_advance(self):
+        _,raw,v,probe=self.fixture()
+        self.assertEqual(f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v),probe)
+
+    def test_reject_one_unchanged_product(self):
+        prefix,raw,v,probe=self.fixture()
+        probe['after_mtime_ns']['libtoml.a']=1
+        raw[prefix+'header-probe.json']=canonical(probe)
+        with self.assertRaises(ValueError):
+            f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+
+    def test_reject_wrong_stdout_or_command(self):
+        for name,value in (
+            ('empty-stdin.stdout',b'{}'),('empty-stdin.stderr',b'error'),
+            ('header-rebuild.stdout',b'no rebuild\n'),
+            ('header-rebuild.command.json',canonical({'argv':['make','clean','all'],'stdin_hex':''}))):
+            prefix,raw,v,_=self.fixture()
+            raw[prefix+name]=value
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                f.verify_rebuild_originals(raw.__getitem__,lambda n:strict_json(raw[n]),v)
+):
+            c.finish(g,digest(g),t,digest(t))
+        self.assertEqual(self.posts,['draft','baseline-full','target-full',
+                                     'incremental','repair','final-full'])
 
     def test_wrong_validation_scope_stops_before_final(self):
         c,g,t=self.fixture('verdict');c.start()

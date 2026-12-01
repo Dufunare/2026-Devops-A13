@@ -34,8 +34,12 @@ PAIR = {
 PRODUCTS = ['toml.o', 'libtoml.a', 'libtoml.so.1.0', 'toml_json', 'toml_cat', 'toml_sample']
 FIELDS = ('session', 'manifest', 'profile', 'candidate', 'proposed')
 REF = Path(__file__).resolve().parent / 'full_profile_inputs'
-MISSING = {('MISSING', 'toml.o', 'toml.h'), ('MISSING', 'toml.o', 'toml_extra.h'),
-           *{('MISSING', n, 'toml.h') for n in PRODUCTS[3:]}}
+# Frozen C0 and C1 share a Makefile with four undeclared toml.h edges.
+# C1 adds the include of toml_extra.h in toml.c. Keep all three verdicts
+# exact; neither the observed report nor a peer's count sets expectations.
+BASE_MISSING = {('MISSING', n, 'toml.h')
+                for n in ('toml.o', 'toml_cat', 'toml_json', 'toml_sample')}
+MISSING = BASE_MISSING | {('MISSING', 'toml.o', 'toml_extra.h')}
 CHECKS = {'patch_applies', 'build', 'test', 'header_change', 'no_missing'}
 
 
@@ -144,7 +148,21 @@ class FullClient(Client):
         return w
 
     def full(self,response,side,final=False):
-        result=super().full(response,side,final)
+        if side == 'base' and not final:
+            # The legacy client assumes a clean C0. Only this frozen six-
+            # product profile has a nonempty baseline expectation. Retain
+            # the same worker, binding and report checks without changing
+            # the legacy client's target or final-recheck gates.
+            self.worker(response,'SUCCEEDED','full',self.m['base_files'])
+            result=response['result']
+            need(result==response['payload'] and result['status']=='SUCCEEDED'
+                 and result.get('profile_sha256')==self.m['profile_sha256']
+                 and result['whole_project_findings']==result['findings'],
+                 'FULL_RESULT_MISMATCH')
+            missing={x for x in findings(result['findings']) if x[0]=='MISSING'}
+            need(missing==BASE_MISSING,'FULL_MISSING_SET_MISMATCH')
+        else:
+            result=super().full(response,side,final)
         exact_scope(result)
         return result
 
