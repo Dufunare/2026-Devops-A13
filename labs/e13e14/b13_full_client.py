@@ -229,6 +229,25 @@ def verify_rebuild_originals(read,obj,expected_verdict):
     return probe
 
 
+def strict_peer_array(raw, *, singleton=False):
+    """Read nonempty original arrays of JSON objects without relaxing HTTP parsing."""
+    def pairs(items):
+        result={}
+        for key,value in items:
+            need(key not in result,'DUPLICATE_JSON_KEY')
+            result[key]=value
+        return result
+    def bad_constant(_):
+        raise ValueError('NONFINITE_JSON')
+    value=json.loads(raw,object_pairs_hook=pairs,parse_constant=bad_constant)
+    need(isinstance(value,list) and bool(value)
+         and all(isinstance(row,dict) for row in value),
+         'JSON_NONEMPTY_OBJECT_ARRAY_REQUIRED')
+    if singleton:
+        need(len(value)==1,'JSON_SINGLE_INSPECT_OBJECT_REQUIRED')
+    return value
+
+
 def verify_peer(out,peer,receipt):
     """Check required originals under the exact server job root (no networking).
 
@@ -247,6 +266,8 @@ def verify_peer(out,peer,receipt):
     c=FullClient(out,s,m,None)
     read=lambda n:peer_read(peer,n)
     obj=lambda n:strict_json(read(n))
+    arr=lambda n:strict_peer_array(read(n))
+    inspect=lambda n:strict_peer_array(read(n),singleton=True)[0]
     draft=original_response(out,'01-draft')
     image=c.draft(draft)
     need(obj('draft/binding.json')==draft['binding'] and obj('draft/result.json')==draft['result'],
@@ -256,7 +277,7 @@ def verify_peer(out,peer,receipt):
     pin(read('draft/project/Dockerfile.broken'),PROPOSED_SHA,'STAGED_BASELINE')
     pin(read('draft/iter-01/Dockerfile'),PAIR['Dockerfile.broken.effective'],'EFFECTIVE_BASELINE')
     pin(read('draft/iter-02/Dockerfile'),CANDIDATE_SHA,'CANDIDATE_ORIGINAL')
-    need(obj('draft/iter-02/image-inspect.json')[0]['Id']==image
+    need(inspect('draft/iter-02/image-inspect.json')['Id']==image
          and read('draft/verify.log')==b'{}\n' and read('draft/verify-stderr.log')==b'',
          'DRAFT_ORIGINAL_VERIFICATION_MISMATCH')
     # Recompute all original POST request hashes and compare the exact body
@@ -317,7 +338,7 @@ def verify_peer(out,peer,receipt):
          and set(payload['actual'])==set(PRODUCTS) and set(payload['declared'])==set(PRODUCTS)
          and findings(payload['findings'])==findings(target['findings']),'INCREMENTAL_FULL_MISMATCH')
     cache=obj('incremental/baseline-cache.json')
-    graph=obj('baseline-full/actual-graph.json')
+    graph=arr('baseline-full/actual-graph.json')
     projected={t:sorted({e['dependency'] for e in graph if e['target']==t}) for t in PRODUCTS}
     need(cache['commit']==BASE and cache['profile_sha256']==CANON_SHA and cache['actual']==projected
          and findings(cache['findings'])==findings(base['findings']),'BASELINE_CACHE_MISMATCH')
@@ -360,7 +381,7 @@ def verify_peer(out,peer,receipt):
             name=cmd.name.removesuffix('.command.json')
             if obj(prefix+'/'+cmd.name)['argv']==['docker','inspect',cid]:
                 need(obj(prefix+'/'+name+'.exit.json')['exit_code']==0,'INSPECT_COMMAND_FAILED')
-                matching.append(obj(prefix+'/'+name+'.stdout.log')[0])
+                matching.append(inspect(prefix+'/'+name+'.stdout.log'))
         # A third inspect may be from the cleanup loop; first two are
         # create/pre-start and exited/post-start observations.
         need(len(matching)>=2,'WORKER_INSPECT_ORIGINALS_MISSING')

@@ -235,6 +235,39 @@ class FullLoopback(unittest.TestCase):
             f.verify_peer(self.root,self.root/'peer',self.root.parent/'receipt.json')
 
 
+class PeerArrayOriginals(unittest.TestCase):
+    def test_docker_inspect_accepts_one_object(self):
+        raw=canonical([{'Id':IMAGE,'State':{'Status':'exited','ExitCode':0}}])
+        self.assertEqual(f.strict_peer_array(raw,singleton=True),json.loads(raw))
+
+    def test_graph_accepts_multiple_edges(self):
+        raw=canonical([{'target':'toml.o','dependency':'toml.c'},
+                       {'target':'toml.o','dependency':'toml.h'}])
+        self.assertEqual(f.strict_peer_array(raw),json.loads(raw))
+        # Keep the HTTP/manifest parser object-only.
+        with self.assertRaisesRegex(ValueError,'JSON_OBJECT_REQUIRED'):
+            strict_json(raw)
+
+    def test_array_rejects_invalid_top_level_and_elements(self):
+        for raw in (b'{}',b'[]',b'null',b'42',b'[1]',b'[{},null]',b'[[]]'):
+            with self.subTest(raw=raw),self.assertRaisesRegex(
+                    ValueError,'JSON_NONEMPTY_OBJECT_ARRAY_REQUIRED'):
+                f.strict_peer_array(raw)
+
+    def test_inspect_rejects_multiple_objects(self):
+        with self.assertRaisesRegex(ValueError,'JSON_SINGLE_INSPECT_OBJECT_REQUIRED'):
+            f.strict_peer_array(b'[{},{}]',singleton=True)
+
+    def test_array_rejects_duplicate_keys_in_nested_objects(self):
+        with self.assertRaisesRegex(ValueError,'DUPLICATE_JSON_KEY'):
+            f.strict_peer_array(b'[{"State":{"Status":"created","Status":"exited"}}]')
+
+    def test_array_rejects_nonfinite_constants(self):
+        for raw in (b'[{"x":NaN}]',b'[{"x":Infinity}]',b'[{"x":-Infinity}]'):
+            with self.subTest(raw=raw),self.assertRaisesRegex(ValueError,'NONFINITE_JSON'):
+                f.strict_peer_array(raw)
+
+
 class RebuildOriginals(unittest.TestCase):
     def fixture(self):
         prefix='repair/runtime/output/evidence/'
