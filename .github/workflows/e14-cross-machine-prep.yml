@@ -55,5 +55,5 @@ jobs:
           $source = (Get-Content input/source-commit.txt -Raw).Trim()
           if ($source -ne $env:GITHUB_SHA) { throw "Client archive source mismatch" }
           Expand-Archive -LiteralPath input/client.zip -DestinationPath consumer
-          python -m unittest discover -s consumer/labs/e13e14/tests -p 'test_b13_clients.py' -v
+          python -m unittest discover -s consumer/labs/e13e14/tests -p 'test_b13*clients.py' -v
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
