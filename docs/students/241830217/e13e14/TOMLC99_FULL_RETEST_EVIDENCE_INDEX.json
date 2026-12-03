@@ -1,0 +1,353 @@
+{
+  "schema_version": "a13-tomlc99-full-retest-index-1",
+  "as_of": "2026-12-03",
+  "owner": "241830217",
+  "scope": "2026-12-02 group-level normal six-product A13 consumer/B13 server retest only; not RC release, not the five personal rounds",
+  "status": {
+    "online": "CLIENT_FULL_CHAIN_PASS_AWAITING_ORIGINALS",
+    "offline_audit": "FULL_PEER_REQUIRED_ORIGINALS_PASS",
+    "audit_exit": 0,
+    "bilateral_acceptance": "ACCEPTED_2026-12-02",
+    "formal_pair_acceptance": true,
+    "historical_raw_summary_flags_unchanged": true,
+    "group_release_acceptance": false,
+    "group_shared_directory_delivery": "PENDING_ACTUAL_SHARED_LOCATION_AND_COPY_CONFIRMATION",
+    "final_review_and_integration": "PENDING_MEMBER_B_REVIEW_AND_LEADER_INTEGRATION"
+  },
+  "identity": {
+    "job_id": "job-173c8ec796d045cd981ada097f29e792",
+    "trace_id": "trace-3ae73e0679ad418db582c36763c21450",
+    "project_id": "b13-tomlc99-full-preview-v1",
+    "profile_version": "v1",
+    "candidate_base_sha": "53140c96174a99aa9f7d66538bb8b975121bafdb",
+    "online_client_sha": "0dc1479131264159f266e7ae3b1603ce7e5b0752",
+    "offline_audit_sha": "c2bdbc1432c9524868601c1cdf7ef7b644d58ea6",
+    "reference_b13_source_sha": "01a8f140f00ce1f8564e2fd43dd84b9504bce113",
+    "actual_b13_service_source_sha": "fb4be620da9587ea3dc35581eeb2599ffe98fae7",
+    "service_image_id": "sha256:cf313aa1a28bbff8e9727d7f5c8217819ec2da3d7cdffc9ab55553a2464b622a",
+    "draft_image_id": "sha256:9ead3d5f811747dc0b72d8be4749128e48569bc1ac3bfa4eabd98f31a6cfb8cf",
+    "compose_project": "m2-e14-7242d2d60241",
+    "base": "592fc6f3d2463a58fe7f60b8d255ed242740bec0",
+    "target": "b2dda5513fe4a7d250493528800fe425cae459a5",
+    "profile_canonical_sha256": "b051e3169de0d482692c18f35204bd54b19ebe32cc9cbfa4e5eef9d4ae5d4368"
+  },
+  "frozen_inputs": [
+    {
+      "path": "session-records/leader-handoff-retest-20261202/session.json",
+      "bytes": 947,
+      "sha256": "ab4a3c2d6432d0d49197b14a2ecdac45461d395e02bd8d3adef146b463880c7c"
+    },
+    {
+      "path": "session-records/leader-handoff-retest-20261202/manifest.json",
+      "bytes": 31438,
+      "sha256": "24f2a31a6244f6155c11b77316f021e0adad1d434a4ab4094fc2477419b84bbf"
+    },
+    {
+      "path": "session-records/leader-handoff-retest-20261202/profile.json",
+      "bytes": 835,
+      "sha256": "35be047ac40283e82be73db3d0993a1acacca4fd4766afa7e2ac6e7f78e00a72"
+    },
+    {
+      "path": "session-records/leader-handoff-retest-20261202/candidate.Dockerfile",
+      "bytes": 649,
+      "sha256": "60d85982c0d07649a5506b567680728747cd8c981829c2cfec962fc64ee36340"
+    },
+    {
+      "path": "session-records/leader-handoff-retest-20261202/Dockerfile.broken.proposed",
+      "bytes": 196,
+      "sha256": "594afa399cc6b65332d1af26289645bc150a5d60acb7b654ad36bb60ba49fab4"
+    }
+  ],
+  "run": {
+    "timezone": "UTC+08:00 (Beijing)",
+    "start": "2026-12-02T19:47:12+08:00",
+    "end": "2026-12-02T19:57:40+08:00",
+    "post_count": 6,
+    "http_200_count": 6,
+    "duration_seconds_sum": 12.997,
+    "stages": [
+      {
+        "stage": "01-draft",
+        "http": 200,
+        "start": "19:47:12",
+        "end": "19:47:14",
+        "seconds": 1.235
+      },
+      {
+        "stage": "02-baseline-full",
+        "http": 200,
+        "start": "19:47:14",
+        "end": "19:47:16",
+        "seconds": 2.133
+      },
+      {
+        "stage": "03-target-full",
+        "http": 200,
+        "start": "19:47:16",
+        "end": "19:47:18",
+        "seconds": 1.915
+      },
+      {
+        "stage": "04-incremental",
+        "http": 200,
+        "start": "19:57:32",
+        "end": "19:57:33",
+        "seconds": 1.441
+      },
+      {
+        "stage": "05-repair",
+        "http": 200,
+        "start": "19:57:33",
+        "end": "19:57:38",
+        "seconds": 4.75
+      },
+      {
+        "stage": "06-final-full",
+        "http": 200,
+        "start": "19:57:38",
+        "end": "19:57:40",
+        "seconds": 1.523
+      }
+    ],
+    "baseline_missing": [
+      [
+        "toml.o",
+        "toml.h"
+      ],
+      [
+        "toml_json",
+        "toml.h"
+      ],
+      [
+        "toml_cat",
+        "toml.h"
+      ],
+      [
+        "toml_sample",
+        "toml.h"
+      ]
+    ],
+    "target_additional_missing": [
+      [
+        "toml.o",
+        "toml_extra.h"
+      ]
+    ],
+    "final_missing": 0,
+    "final_redundant": [
+      [
+        "toml_cat",
+        ".EXTRA_PREREQS"
+      ],
+      [
+        "toml_cat",
+        "="
+      ],
+      [
+        "toml_json",
+        ".EXTRA_PREREQS"
+      ],
+      [
+        "toml_json",
+        "="
+      ],
+      [
+        "toml_sample",
+        ".EXTRA_PREREQS"
+      ],
+      [
+        "toml_sample",
+        "="
+      ]
+    ],
+    "observed_products": [
+      "toml.o",
+      "libtoml.a",
+      "libtoml.so.1.0",
+      "toml_json",
+      "toml_cat",
+      "toml_sample"
+    ],
+    "rebuilt_products": [
+      "toml.o",
+      "libtoml.a",
+      "libtoml.so.1.0",
+      "toml_json",
+      "toml_cat",
+      "toml_sample"
+    ],
+    "changed_target_files": [
+      "Makefile"
+    ],
+    "draft_stdout_hex": "7b7d0a",
+    "draft_stderr_hex": "",
+    "draft_exit": 0,
+    "incremental_equals_full": true,
+    "workers": [
+      {
+        "path": "baseline-full/runtime/execution.json",
+        "container_id": "7c9903d44e2c0e70cb0d412606b730078083b70429af7d4e1dcc412cbe88b276"
+      },
+      {
+        "path": "target-full/runtime/execution.json",
+        "container_id": "577899d006e19d428aa78785b0eff92db8bcc9ac6c84977994ca3d4f550174b7"
+      },
+      {
+        "path": "incremental/baseline-runtime/execution.json",
+        "container_id": "d78191310ea82b51dc799360dc65f9021530e62534d26c204612347dd7228e3a"
+      },
+      {
+        "path": "incremental/target-runtime/execution.json",
+        "container_id": "03c8f13a45086a99cba51c835819662c7b60101b7998faf67abe98499534054a"
+      },
+      {
+        "path": "repair/runtime/execution.json",
+        "container_id": "14343caa27cd2ad535245c11bb8f9f707fcadd076a4e415cfacbf13caba88494"
+      },
+      {
+        "path": "final-full/runtime/execution.json",
+        "container_id": "e9ad0c2a60ff52f615953fbf96cf81e2aa827e95251981f31f72234746b64aea"
+      }
+    ],
+    "service_continuity": "B13 archived inspect/logs and written signoff: four healthy services, original 2026-12-01 StartedAt, no restart during retest; not an independent live daemon observation"
+  },
+  "archive_storage": {
+    "policy": "Private team originals only; public Git stores index and derivative summaries. Relative filenames below locate originals inside proposed handoff folder, not a claim of upload.",
+    "proposed_relative_folder": "E13-E14/tomlc99-full-retest-20261202/",
+    "actual_shared_location": null,
+    "client_and_audit_basis": "B13 final written signoff independently confirms both SHA/bytes; client and receipt original bytes remain on operator Windows, not uploaded to this assistant",
+    "server_and_signoff_basis": "Uploaded original archive and written signoff independently hashed on 2026-12-03; server manifest 2953/2953, no extra/missing/mismatched files"
+  },
+  "bundles": {
+    "client": {
+      "file": "b13-tomlc99-full-evidence-20261202.tar.gz",
+      "bytes": 27855,
+      "sha256": "0036796b240ce34b3782b3109d85f424fed3acf577dfb3d6bbbb8677dd6a52fd"
+    },
+    "audit": {
+      "file": "b13-tomlc99-full-audit-receipt-20261202.json",
+      "bytes": 2658,
+      "sha256": "d1b3b12bdd5c4b09006286e2006aa3298256faed09b022f4f38ee5fc1cba1178",
+      "status": "FULL_PEER_REQUIRED_ORIGINALS_PASS"
+    },
+    "server": {
+      "file": "member3-241880115-full-retest-173c8ec7-20261202.tar.gz",
+      "bytes": 3839449,
+      "sha256": "03fe24f999cbaa46af0ecbcd7f643f6f000296d82dc3d4fe12bd84611c81066d",
+      "manifest": {
+        "path": "manifest-member3-full-retest-173c8ec7.sha256.txt",
+        "bytes": 447749,
+        "sha256": "b569a209db6ade6acd7888def2cf9f7695ddfb999c63593c8ad27f4541faeecf"
+      },
+      "manifest_entries": 2953,
+      "job_root": "member3-241880115-full-retest-173c8ec7-20261202/job-173c8ec796d045cd981ada097f29e792"
+    },
+    "b13_signoff": {
+      "file": "私发A13_241830217_B13正式回签_20261202.md",
+      "bytes": 3774,
+      "sha256": "96a06e2dc02fe7cfe9d55ee4b0ad0694f90b24896185c8eca8b1e24273d99bd2",
+      "date": "2026-12-02",
+      "type": "B13 written bilateral final acknowledgement; not a cryptographic signature"
+    }
+  },
+  "server_evidence": [
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/baseline-full/actual-graph.json",
+      "bytes": 3176,
+      "sha256": "3dbc4c5c3346330eb2bfdcebf6b7dad1a7e71f4fd06a457f612661d4f73730e7"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/target-full/findings.json",
+      "bytes": 19008,
+      "sha256": "49f674225c763e47762172960d07b3173d5695be7c386125e5043911fe23d185"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/incremental/incremental-check.json",
+      "bytes": 3194,
+      "sha256": "79573ef97bde1d492b0b43a6fd54f7528afe8611fbdabb3af9b2c3aaad5eabf5"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/incremental/incremental-report.json",
+      "bytes": 2265,
+      "sha256": "5276718987e6f01b50e39f1f035d40dddc98f41d145078cbbb5dc8b79a8abc37"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/repair/candidate.patch",
+      "bytes": 355,
+      "sha256": "bd1234567626e6390c672d021e47f160e329b8061342a89dc6e4626da7ed6e36"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/repair/runtime/output/accepted.Makefile",
+      "bytes": 1059,
+      "sha256": "8d3435d727e7b671ec5c136db294738786788622e9c6086eb00a08529722ec72"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/repair/runtime/output/evidence/header-probe.json",
+      "bytes": 877,
+      "sha256": "b7ea17d4b6590321374fe05eb76aeab3e6062043253b3d5c839c2a1f3f795e38"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/final-full/findings.json",
+      "bytes": 19455,
+      "sha256": "bb8c2b6a95486fff5a3124e0d0a8791119b8be3dd223e0d508e9fe38f3bf9208"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/draft/verify.log",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "job-173c8ec796d045cd981ada097f29e792/draft/verify-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "history": {
+    "first_attempt": {
+      "date": "2026-12-01",
+      "client_sha": "ead2fcb666351766c63232706339b1cde6fc3f05",
+      "job_id": "job-80e4816862254127be55549a2b149ba9",
+      "trace_id": "trace-0a67a4b509d64423aa8cde705929b6ee",
+      "draft_image_id": "sha256:d9e601037905fc5fcdc91db305e6d102cce83346f6c03a3cb4781a621afc4889",
+      "post_count": 2,
+      "failure": "FULL_MISSING_SET_MISMATCH (old consumer incorrectly expected C0 to be clean)",
+      "preservation": "Separate original task and client OUT retained; B13 written confirmation and jobs listing; no replay/overwrite. Old archive not supplied in this turn."
+    },
+    "retest_audit_first_attempt": {
+      "revision": "0dc1479131264159f266e7ae3b1603ce7e5b0752",
+      "failure": "JSON_OBJECT_REQUIRED at Docker inspect array; no new POST",
+      "resolution": "c2bdbc1432c9524868601c1cdf7ef7b644d58ea6 scoped strict JSON object-array parsing for inspect and baseline graph; no evidence or runtime changes"
+    }
+  },
+  "ci": {
+    "online_client": {
+      "run_id": 46674792704,
+      "linux_tests": 136,
+      "windows_tests": 37,
+      "contract_tests": 10,
+      "artifact_id": 15501638456,
+      "client_zip_sha256": "f43f72af20f95dc85dd4559b26d764ebe11cdec3b6f16e95741c83ff48a7029e"
+    },
+    "audit_revision": {
+      "run_id": 46878662934,
+      "linux_tests": 142,
+      "windows_tests": 43,
+      "contract_tests": 10,
+      "artifact_id": 15602066573,
+      "workflow_runs_passed": 7
+    },
+    "leader_independent_report_20261203": {
+      "e13e14_tests": 142,
+      "contract_tests": 10,
+      "handoff_profile_tests": 27,
+      "windows_old_and_new_clients": 43,
+      "basis": "leader written message; group Windows CI patch and final integration owned by leader"
+    }
+  },
+  "limitations": [
+    "B13 deployment/runtime/actual logs and snapshots belong to B13 operator; A13 consumer execution and audit belong to member C.",
+    "Offline receipt is not live daemon attestation. Formal acceptance is subsequent written bilateral acknowledgement; never rewrite historical false flags.",
+    "Six REDUNDANT rows preserved, not claimed to be resolved. No C4/C5/C8 replay or new requests.",
+    "No group RC acceptance, merge, or release claimed; final independent review and group candidate checks belong to A/B."
+  ]
+}
