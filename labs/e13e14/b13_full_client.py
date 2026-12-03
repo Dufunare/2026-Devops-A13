@@ -248,6 +248,14 @@ def strict_peer_array(raw, *, singleton=False):
     return value
 
 
+def verify_worker_inspect(info,cid,image,owner):
+    """Require explicit empty mounts and the original worker identity/isolation."""
+    need(info['Id']==cid and info['Image']==image
+         and info['Config']['Labels'].get('b13.e14.operation')==owner
+         and info.get('Mounts')==[] and info['HostConfig']['NetworkMode']=='none',
+         'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH')
+
+
 def verify_peer(out,peer,receipt):
     """Check required originals under the exact server job root (no networking).
 
@@ -386,10 +394,7 @@ def verify_peer(out,peer,receipt):
         # create/pre-start and exited/post-start observations.
         need(len(matching)>=2,'WORKER_INSPECT_ORIGINALS_MISSING')
         for info in matching:
-            need(info['Id']==cid and info['Image']==image
-                 and info['Config']['Labels'].get('b13.e14.operation')==owner
-                 and not info.get('Mounts') and info['HostConfig']['NetworkMode']=='none',
-                 'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH')
+            verify_worker_inspect(info,cid,image,owner)
         need(matching[0]['State']['Status']=='created' and matching[1]['State']['Status']=='exited'
              and matching[1]['State']['ExitCode']==0,'WORKER_INSPECT_STATE_MISMATCH')
         commands=[]

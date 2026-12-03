@@ -268,6 +268,55 @@ class PeerArrayOriginals(unittest.TestCase):
                 f.strict_peer_array(raw)
 
 
+class WorkerInspectOriginals(unittest.TestCase):
+    def fixture(self):
+        cid='4'*64
+        owner='5'*32
+        return {'Id':cid,'Image':IMAGE,
+                'Config':{'Labels':{'b13.e14.operation':owner}},
+                'Mounts':[],'HostConfig':{'NetworkMode':'none'}},cid,owner
+
+    def check(self,info,cid,owner):
+        # The same strict JSON-array parser and predicate as verify_peer.
+        original=f.strict_peer_array(canonical([info]),singleton=True)[0]
+        f.verify_worker_inspect(original,cid,IMAGE,owner)
+
+    def test_explicit_empty_mounts_accepted(self):
+        info,cid,owner=self.fixture()
+        self.check(info,cid,owner)
+
+    def test_missing_mounts_rejected(self):
+        info,cid,owner=self.fixture()
+        del info['Mounts']
+        with self.assertRaisesRegex(ValueError,'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH'):
+            self.check(info,cid,owner)
+
+    def test_null_mounts_rejected(self):
+        info,cid,owner=self.fixture()
+        info['Mounts']=None
+        with self.assertRaisesRegex(ValueError,'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH'):
+            self.check(info,cid,owner)
+
+    def test_nonempty_or_nonlist_mounts_rejected(self):
+        for value in ([{'Type':'bind','Destination':'/tmp'}],{},False,0,''):
+            info,cid,owner=self.fixture()
+            info['Mounts']=value
+            with self.subTest(value=value),self.assertRaisesRegex(
+                    ValueError,'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH'):
+                self.check(info,cid,owner)
+
+    def test_identity_and_network_checks_retained(self):
+        for key,value in (
+                ('Id','0'*64),('Image','sha256:'+'0'*64),
+                ('Config',{'Labels':{'b13.e14.operation':'0'*32}}),
+                ('HostConfig',{'NetworkMode':'bridge'})):
+            info,cid,owner=self.fixture()
+            info[key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(
+                    ValueError,'WORKER_INSPECT_IDENTITY_OR_ISOLATION_MISMATCH'):
+                self.check(info,cid,owner)
+
+
 class RebuildOriginals(unittest.TestCase):
     def fixture(self):
         prefix='repair/runtime/output/evidence/'
